@@ -1,0 +1,438 @@
+from abc import ABC, abstractmethod
+import random
+import time
+
+
+class Character(ABC):
+    def __init__(self, health=100, defense=15, magic_resistance=15, attack_damage=20, ability_power=20):
+        self.health = health
+        self.max_health = health
+        self.defense = defense
+        self.magic_resistance = magic_resistance
+        self.attack_damage = attack_damage
+        self.ability_power = ability_power
+        self.inventory = ["Potion", "Map"] 
+
+    @abstractmethod
+    def stack(self):
+        pass
+
+    @abstractmethod
+    def attack_1(self, target):
+        pass
+
+    @abstractmethod
+    def attack_2(self, target):
+        pass
+
+    def take_damage(self, damage_type, amount):
+        if amount <= 0:
+            return 0
+
+        if damage_type == "physical":
+            damage_reduction = self.defense
+        elif damage_type == "magic":
+            damage_reduction = self.magic_resistance
+        else:
+            damage_reduction = 0
+
+        final_damage = max(0, round(amount - damage_reduction))
+        self.health -= final_damage
+        
+        print(f"-> {self.__class__.__name__} sofreu {final_damage} de dano ({damage_type}). Vida restante: {max(0, self.health)}/{self.max_health}")
+        time.sleep(0.5)
+        if self.health <= 0:
+            print(f"!!! {self.__class__.__name__} foi derrotado e removido do combate. !!!")
+            time.sleep(1)
+        return final_damage
+
+    def __str__(self):
+        stats_str = "-" * 30 + "\n"
+        stats_str += f"--- {self.__class__.__name__} Stats ---\n"
+        stats_str += f"Health: {max(0, self.health)}/{self.max_health}\n"
+        stats_str += f"Defense: {self.defense}\n"
+        stats_str += f"Magic Resistance: {self.magic_resistance}\n"
+        stats_str += f"Attack Damage: {self.attack_damage}\n"
+        stats_str += f"Ability Power: {self.ability_power}\n"
+        return stats_str
+
+    def display_inventory(self):
+        print(f"Inventory: {', '.join(self.inventory)}")
+        print("-" * 30)
+
+class Mage(Character):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.mana = 50
+        self.inventory.append("Staff")
+        self.apply_class_buffs()
+
+    def stack(self):
+        return "A"
+    
+    def apply_class_buffs(self):
+        self.ability_power = round(self.ability_power * 2)
+        self.attack_damage = round(self.attack_damage * 0)
+
+    def attack_1(self, target):
+        mana_cost = 10
+        if self.mana >= mana_cost:
+            self.mana -= mana_cost
+            damage = self.ability_power * 1.5 + random.randint(5, 10)
+            print(f"|MAGE| {self.__class__.__name__} lança Bola de Fogo (10 Mana) contra {target.__class__.__name__}!")
+            target.take_damage("magic", damage)
+        else:
+            print(f"|MAGE| {self.__class__.__name__} sem mana ({self.mana}) para Bola de Fogo (requer {mana_cost}).")
+
+    def attack_2(self, target):
+        mana_cost = 20
+        if self.mana >= mana_cost:
+            self.mana -= mana_cost
+            damage = self.ability_power * 2.5
+            print(f"|MAGE| {self.__class__.__name__} conjura Choque Arcana (20 Mana) contra {target.__class__.__name__}!")
+            target.take_damage("magic", damage)
+        else:
+            print(f"|MAGE| {self.__class__.__name__} sem mana ({self.mana}) para Choque Arcana (requer {mana_cost}).")
+
+    def __str__(self):
+        base_stats = super().__str__()
+        return base_stats + f"Mana: {self.mana}\n"
+
+
+class Warrior(Character):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.energy = 30
+        self.inventory.append("Sword")
+        self.apply_class_buffs()
+
+    def stack(self):
+        return "B"
+    
+    def apply_class_buffs(self):
+        self.max_health = round(self.max_health * 1.5)
+        self.health = self.max_health
+        self.defense = round(self.defense * 1.5)
+        self.magic_resistance = round(self.magic_resistance * 1.5)
+        self.attack_damage = round(self.attack_damage * 1.5)
+        self.ability_power = round(self.ability_power * 0)
+
+    def attack_1(self, target):
+        energy_cost = 5
+        if self.energy >= energy_cost:
+            self.energy -= energy_cost
+            damage = self.attack_damage + random.randint(5, 10)
+            print(f"|WARRIOR| {self.__class__.__name__} desfere Corte Pesado (5 Energy) em {target.__class__.__name__}!")
+            target.take_damage("physical", damage)
+        else:
+            print(f"|WARRIOR| {self.__class__.__name__} exausto ({self.energy}) para Corte Pesado (requer {energy_cost} Energy).")
+
+    def attack_2(self, target):
+        energy_cost = 15
+        if self.energy >= energy_cost:
+            self.energy -= energy_cost
+            damage = self.attack_damage * 2.5
+            print(f"|WARRIOR| {self.__class__.__name__} usa Investida de Escudo (15 Energy) contra {target.__class__.__name__}!")
+            target.take_damage("physical", damage)
+        else:
+            print(f"|WARRIOR| {self.__class__.__name__} exausto ({self.energy}) para Investida de Escudo (requer {energy_cost} Energy).")
+
+    def __str__(self):
+        base_stats = super().__str__()
+        return base_stats + f"Energy: {self.energy}\n"
+
+
+class Archer(Character):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.arrows = 40
+        self.inventory.append("Bow")
+        self.apply_class_buffs()
+
+    def stack(self):
+        return "C"
+    
+    def apply_class_buffs(self):
+        self.attack_damage = round(self.attack_damage * 2)
+        self.ability_power = round(self.ability_power * 0)
+
+    def attack_1(self, target):
+        arrow_cost = 1
+        if self.arrows >= arrow_cost:
+            self.arrows -= arrow_cost
+            damage = self.attack_damage + random.randint(1, 5)
+            print(f"|ARCHER| {self.__class__.__name__} dispara Tiro Rápido (1 Flecha) contra {target.__class__.__name__}!")
+            target.take_damage("physical", damage)
+        else:
+            print(f"|ARCHER| {self.__class__.__name__} sem flechas ({self.arrows}) para Tiro Rápido.")
+
+    def attack_2(self, target):
+        arrow_cost = 5
+        if self.arrows >= arrow_cost:
+            self.arrows -= arrow_cost
+            damage = self.attack_damage * 1.8
+            print(f"|ARCHER| {self.__class__.__name__} lança Chuva de Flechas (5 Flechas) contra {target.__class__.__name__}!")
+            target.take_damage("physical", damage)
+        else:
+            print(f"|ARCHER| {self.__class__.__name__} sem flechas ({self.arrows}) para Chuva de Flechas.")
+
+    def __str__(self):
+        base_stats = super().__str__()
+        return base_stats + f"Arrows: {self.arrows}\n"
+
+class Enemy(ABC):
+    def __init__(self, health=100, defense=15, magic_resistance=15, attack_damage=20, ability_power=20):
+        self.health = health
+        self.max_health = health
+        self.defense = defense
+        self.magic_resistance = magic_resistance
+        self.attack_damage = attack_damage
+        self.ability_power = ability_power
+        
+
+    @abstractmethod
+    def stack(self):
+        pass
+
+    @abstractmethod
+    def attack_1(self, target):
+        pass
+
+    @abstractmethod
+    def attack_2(self, target):
+        pass
+
+    def take_damage(self, damage_type, amount):
+        if amount <= 0:
+            return 0
+
+        if damage_type == "physical":
+            damage_reduction = self.defense
+        elif damage_type == "magic":
+            damage_reduction = self.magic_resistance
+        else:
+            damage_reduction = 0
+
+        final_damage = max(0, round(amount - damage_reduction))
+        self.health -= final_damage
+        
+        print(f"-> {self.__class__.__name__} sofreu {final_damage} de dano ({damage_type}). Vida restante: {max(0, self.health)}/{self.max_health}")
+        time.sleep(0.5)
+        if self.health <= 0:
+            print(f"!!! {self.__class__.__name__} foi derrotado e removido do combate. !!!")
+            time.sleep(1)
+        return final_damage
+
+    def __str__(self):
+        stats_str = "-" * 30 + "\n"
+        stats_str += f"--- {self.__class__.__name__} Stats ---\n"
+        stats_str += f"Health: {max(0, self.health)}/{self.max_health}\n"
+        stats_str += f"Defense: {self.defense}\n"
+        stats_str += f"Magic Resistance: {self.magic_resistance}\n"
+        stats_str += f"Attack Damage: {self.attack_damage}\n"
+        stats_str += f"Ability Power: {self.ability_power}\n"
+        return stats_str
+
+class Dragon(Enemy):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.mana = 100
+        self.apply_class_buffs()
+
+    def stack(self):
+        return "A"
+    
+    def apply_class_buffs(self):
+        self.ability_power = round(self.ability_power * 5)
+        self.attack_damage = round(self.attack_damage * 0)
+
+    def attack_1(self, target):
+        mana_cost = 15
+        if self.mana >= mana_cost:
+            self.mana -= mana_cost
+            damage = self.ability_power * 1.2
+            print(f"|DRAGON| O {self.__class__.__name__} solta Baforada (15 Mana) em {target.__class__.__name__}!")
+            target.take_damage("magic", damage)
+        else:
+            print(f"|DRAGON| O {self.__class__.__name__} sem mana ({self.mana}) para Baforada (requer {mana_cost}).")
+
+    def attack_2(self, target):
+        mana_cost = 35
+        if self.mana >= mana_cost:
+            self.mana -= mana_cost
+            damage = self.ability_power * 3
+            print(f"|DRAGON| O {self.__class__.__name__} incinera {target.__class__.__name__} com Fogo do Inferno (35 Mana)!")
+            target.take_damage("magic", damage)
+        else:
+            print(f"|DRAGON| O {self.__class__.__name__} sem mana ({self.mana}) para Fogo do Inferno (requer {mana_cost}).")
+
+    def __str__(self):
+        base_stats = super().__str__()
+        return base_stats + f"Mana: {self.mana}\n"
+
+class Goblin(Enemy):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.energy = 15
+        self.apply_class_buffs()
+
+    def stack(self):
+        return "B"
+    
+    def apply_class_buffs(self):
+        self.ability_power = round(self.ability_power * 0)
+        self.attack_damage = round(self.attack_damage * 1.25)
+
+    def attack_1(self, target):
+        energy_cost = 1
+        if self.energy >= energy_cost:
+            self.energy -= energy_cost
+            damage = self.attack_damage * 0.8
+            print(f"|GOBLIN| O {self.__class__.__name__} acerta Golpe Rápido (1 Energy) em {target.__class__.__name__}!")
+            target.take_damage("physical", damage)
+        else:
+            print(f"|GOBLIN| O {self.__class__.__name__} exausto ({self.energy}) para Golpe Rápido (requer {energy_cost} Energy).")
+
+    def attack_2(self, target):
+        energy_cost = 5
+        if self.energy >= energy_cost:
+            self.energy -= energy_cost
+            damage = self.attack_damage * 2.0
+            print(f"|GOBLIN| O {self.__class__.__name__} usa Ataque Furtivo (5 Energy) contra {target.__class__.__name__}!")
+            target.take_damage("physical", damage)
+        else:
+            print(f"|GOBLIN| O {self.__class__.__name__} exausto ({self.energy}) para Ataque Furtivo (requer {energy_cost} Energy).")
+
+    def __str__(self):
+        base_stats = super().__str__()
+        return base_stats + f"Energy: {self.energy}\n"
+
+class Elf(Enemy):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.arrows = 20
+        self.apply_class_buffs()
+
+    def stack(self):
+        return "C"
+    
+    def apply_class_buffs(self):
+        self.attack_damage = round(self.attack_damage * 1.5)
+        self.ability_power = round(self.ability_power * 0)
+
+    def attack_1(self, target):
+        arrow_cost = 1
+        if self.arrows >= arrow_cost:
+            self.arrows -= arrow_cost
+            damage = self.attack_damage * 1.1
+            print(f"|ELF| O {self.__class__.__name__} dispara Tiro Certeiro (1 Flecha) contra {target.__class__.__name__}!")
+            target.take_damage("physical", damage)
+        else:
+            print(f"|ELF| O {self.__class__.__name__} sem flechas ({self.arrows}) para Tiro Certeiro.")
+
+    def attack_2(self, target):
+        arrow_cost = 3
+        if self.arrows >= arrow_cost:
+            self.arrows -= arrow_cost
+            damage = self.attack_damage * 1.5
+            print(f"|ELF| O {self.__class__.__name__} atira Disparo Múltiplo (3 Flechas) contra {target.__class__.__name__}!")
+            target.take_damage("physical", damage)
+        else:
+            print(f"|ELF| O {self.__class__.__name__} sem flechas ({self.arrows}) para Disparo Múltiplo.")
+
+    def __str__(self):
+        base_stats = super().__str__()
+        return base_stats + f"Arrows: {self.arrows}\n"
+        
+
+
+heroesList = [
+    Mage(),
+    Archer(),
+    Warrior(),
+    Warrior(),
+    Warrior()
+]
+
+enemyList = [
+    Dragon(), 
+    Elf(),
+    Goblin(),
+    Goblin(),
+    Goblin()
+]
+
+def current_life(heroes, enemies):
+    print("-" * 50)
+    print("--- DADOS ATUAIS ---")
+    print(f"Heróis: {len(heroes)} | Inimigos: {len(enemies)}")
+    print("-" * 50)
+    print("Herois:")
+    for h in heroes:
+            print(f"-> {h.__class__.__name__}: {max(0, h.health)}/{h.max_health} HP")
+    print("Inimigos:")
+    for e in enemies:
+            print(f"-> {e.__class__.__name__}: {max(0, e.health)}/{e.max_health} HP") 
+    print("-" * 50)
+
+
+def combat_loop(heroes, enemies):
+    all_combatants = heroes + enemies
+    turn_count = 1
+
+    print("-" * 50)
+    print("--- INÍCIO DO COMBATE ---")
+    print(f"Heróis: {len(heroes)} | Inimigos: {len(enemies)}")
+    print("-" * 50)
+    time.sleep(2)
+
+    while heroes and enemies:
+        print(f"\n======== TURNO {turn_count} ========")
+        time.sleep(1)
+        
+        attacker = random.choice(heroes + enemies)
+        
+        if attacker in heroes:
+            target_list = enemies
+            team_name = "HERÓI"
+        else:
+            target_list = heroes
+            team_name = "INIMIGO"
+        
+        if not target_list:
+            break
+            
+        target = random.choice(target_list)
+        
+        attack_func = random.choice([attacker.attack_1, attacker.attack_2])
+        print(f"[{team_name}] {attacker.__class__.__name__} ({max(0, attacker.health)}/{attacker.max_health}) ataca {target.__class__.__name__}.")
+        time.sleep(0.5)
+        attack_func(target)
+        
+        heroes[:] = [h for h in heroes if h.health > 0]
+        enemies[:] = [e for e in enemies if e.health > 0]
+        
+        current_life(heroes, enemies)
+        turn_count += 1
+    
+    print("-" * 50)
+    print("--- FIM DO COMBATE ---")
+    time.sleep(3)
+    
+    if heroes:
+        print(f"VITÓRIA! Os Heróis venceram! Restaram {len(heroes)} heróis.")
+        print("\n=== VIDA DOS HERÓIS SOBREVIVENTES ===")
+        for h in heroes:
+            print(f"-> {h.__class__.__name__}: {max(0, h.health)}/{h.max_health} HP")
+    elif enemies:
+        print(f"DERROTA! Os Inimigos venceram! Restaram {len(enemies)} inimigos.")
+        print("\n=== VIDA DOS INIMIGOS SOBREVIVENTES ===")
+        for e in enemies:
+            print(f"-> {e.__class__.__name__}: {max(0, e.health)}/{e.max_health} HP")
+    else:
+        print("EMPATE! Todos foram derrotados!")
+
+    print("-" * 50)
+
+
+combat_loop(heroesList, enemyList)
